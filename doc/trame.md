@@ -39,7 +39,7 @@
 | 5 | Copie de secours hors du dépôt | C3 | Fait | |
 | 6 | Re-clone après la purge | Organisation | Fait : `payflow-propre` | |
 | 7 | Commit du rapport initial | C3, C6 | Fait : `73fc0b4` | |
-| 8 | Mise à jour de `requirements.txt` | C3 | À faire | Section 3 |
+| 8 | Mise à jour de `requirements.txt` | C3 | Fait : 28 CVE → 0 | Section 3 |
 | 9 | Workflow `trivy-fs.yml` | C3 | À faire | |
 | 10 | Analyse de reachability | C3 | Commencée | Section 3 |
 | 11 | Mesure de l'image Docker d'origine | C4 | À faire | Section 4 |
@@ -119,12 +119,30 @@
 
 ---
 
+### 8 (début). Découverte de la dépendance transitive `starlette`
+- **Commandes :** installation des anciennes versions dans `.venv`, puis `pip show starlette`.
+- **Résultat :** `starlette 0.35.1`, `Required-by: fastapi`. Je ne l'ai pas demandée, c'est `fastapi` qui l'installe.
+- **Image pour retenir :** `fastapi` est la voiture que je choisis, `starlette` est le moteur livré avec.
+- **Pourquoi Trivy ne la voyait pas :** `trivy fs` lit ici seulement les paquets écrits dans `requirements.txt`.
+- **Problème :** `fastapi 0.109.0` n'accepte que `starlette` 0.35.x, alors que la CVE-2024-47874 est corrigée en 0.40.0.
+- **Solution :** monter `fastapi`, et écrire `starlette` dans `requirements.txt` pour que Trivy la surveille.
+
+> **📌 DECISIONS, section 3 :** exemple concret de dépendance transitive, avec la contrainte de version qui oblige à monter la dépendance directe.
+
+---
+
+### 8 (fin). Mise à jour des dépendances
+- **Méthode :** tests avant, changement des versions, installation, tests après, nouveau scan.
+- **Tests :** 6 sur 6 avant, 6 sur 6 après.
+- **Trivy :** 28 CVE avant, **0 après**.
+- **Point clé :** `fastapi` (0.168.0) et `starlette` (1.10.0) ont été montées ensemble.
+- **`.trivyignore` :** inutile, toutes les CVE ont été corrigées.
+
+> **📌 DECISIONS, section 3 :** 28 CVE avant, 0 après, sans régression des tests.
+
+---
+
 ## Étapes suivantes : ce qu'il faudra noter
-
-### 8. Mise à jour de `requirements.txt`
-- Versions avant / après, résultat de `pytest`, nouveau scan.
-
-> **📌 DECISIONS, section 3 :** CVE restantes éventuelles, avec justification et date d'expiration dans `.trivyignore`.
 
 ### 10. Analyse de reachability
 - Fonction vulnérable selon l'avis officiel, recherche dans notre code, vérification du framework.

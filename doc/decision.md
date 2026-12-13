@@ -53,10 +53,13 @@
 - [x] 28 CVE dans `requirements.txt` : CRITICAL 0 / HIGH 12 / MEDIUM 13 / LOW 3, toutes avec un correctif disponible
 - [x] Par paquet : `urllib3` 10 (7 HIGH), `python-multipart` 9 (5 HIGH), `jinja2` 5, `requests` 3, `pytest` 1
 - [x] `starlette` est absente du résultat de `trivy fs` : seuls les paquets écrits dans `requirements.txt` sont analysés
-- [ ] Version de `starlette` réellement installée :
+- [x] Version installée : `starlette 0.35.1` (`pip show starlette` indique `Required-by: fastapi`).
+- [x] En scannant tous les paquets installés : 7 CVE sur `starlette` (3 HIGH, 3 MEDIUM, 1 LOW), absentes du scan initial.
+- [x] **Blocage :** `fastapi 0.109.0` exige `starlette >=0.35.0,<0.36.0`, alors que CVE-2024-47874 est corrigée en 0.40.0. On ne peut pas corriger `starlette` seule, il faut monter `fastapi`.
+- [x] **Décision :** écrire `starlette` dans `requirements.txt` pour fixer une version saine et la rendre visible par Trivy.
 
 **CVE étudiée (piste) : CVE-2024-47874, `starlette`, déni de service par formulaire multipart**
-- [ ] Version corrigée, d'après Trivy :
+- [x] Version corrigée, d'après Trivy : 0.40.0
 - [x] Aucun endpoint de `app/main.py` ne déclare `Form`, `File` ou `UploadFile`, et aucun n'appelle `request.form()`. Le seul POST reçoit du JSON.
 - [ ] Vérifier dans l'avis officiel que la faille exige bien l'analyse d'un formulaire.
 - [ ] Conclusion (atteignable ou non) :
@@ -71,14 +74,18 @@
 
 | Paquet | Avant | Après | Raison |
 |---|---|---|---|
-| `urllib3` | 1.26.16 | 2.8.0 minimum | 7 HIGH |
-| `python-multipart` | 0.0.6 | 0.0.30 minimum pour les HIGH, 0.0.31 pour tout corriger | 5 HIGH |
-| `requests` | 2.31.0 | 2.33.0 minimum | 3 MEDIUM |
-| `jinja2` | 3.1.2 | 3.1.6 minimum | 5 MEDIUM |
-| `pytest` | 8.0.0 | 9.0.3 minimum | 1 MEDIUM, outil de test |
+| `fastapi` | 0.109.0 | 0.168.0 | Débloque `starlette` |
+| `starlette` | 0.35.1 (non écrite) | 1.10.0 (écrite) | 7 CVE, dont 3 HIGH, invisibles au scan initial |
+| `urllib3` | 1.26.16 | 2.8.0 | 10 CVE, dont 7 HIGH |
+| `python-multipart` | 0.0.6 | 0.0.34 | 9 CVE, dont 5 HIGH |
+| `requests` | 2.31.0 | 2.34.2 | 3 MEDIUM |
+| `jinja2` | 3.1.2 | 3.1.6 | 5 MEDIUM |
+| `pytest` | 8.0.0 | 9.2.0 | 1 MEDIUM, outil de test |
+| `uvicorn`, `PyYAML`, `httpx` | 0.27.0, 6.0.1, 0.26.0 | 0.56.0, 6.0.4, 0.29.0 | Aucune CVE, mise à jour de cohérence |
 
-- [ ] `pytest` vert après mise à jour :
-- [ ] Exceptions dans `.trivyignore` (CVE, expiration, justification) :
+- [x] `pytest` : 6 tests sur 6 avant et après la mise à jour.
+- [x] Nouveau scan Trivy : **28 CVE avant, 0 après**.
+- [x] Aucune exception : pas besoin de `.trivyignore`.
 
 ## 4. Docker avant / après (B)
 
@@ -132,4 +139,4 @@ Le sujet ne demande pas de section C5 dans `DECISIONS.md`. Noter ici de quoi pr�
 | Date | Qui | Décision ou résultat |
 |---|---|---|
 | 13/12/2026 | A + B | Répartition : A = C1, C2, C6 ; B = C3, C4, C5 |
-| 13/12/2026 | A + B | A purge l'historique seul ; B garde l'export Trivy initial et re-clone ensuite |
+| 13/12/2026 | B | Export Trivy initial, puis purge de l'historique (à la place de A) ; A doit re-cloner |

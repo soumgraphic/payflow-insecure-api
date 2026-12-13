@@ -46,7 +46,7 @@ trivy fs --scanners vuln .
 ```
 - `fs` : analyse les fichiers du projet, ici `requirements.txt`.
 - `--scanners vuln` : seulement les CVE, pas les secrets.
-- Résultat initial : **28 CVE**, dont 12 HIGH et 0 CRITICAL.
+- Résultat : **28 CVE avant** correction (12 HIGH), **0 après**.
 
 **Enregistrer le rapport initial pour C6**
 ```powershell
@@ -54,6 +54,20 @@ trivy fs --scanners vuln --format json --output triage/trivy_initial_report.json
 ```
 - Même scan, mais dans un fichier que `prioritize.py` peut lire.
 - À ne pas relancer après correction : le rapport initial serait écrasé.
+
+**Savoir qui a installé un paquet (directe ou transitive)**
+```powershell
+.venv\Scripts\python -m pip show starlette
+```
+- `Required-by: fastapi` : `starlette` est transitive, amenée par `fastapi`.
+
+**Vérifier que l'application marche toujours**
+```powershell
+$env:PAYFLOW_DB_PATH="$env:TEMP\payflow.db"
+.venv\Scripts\python -m pytest -v
+```
+- À lancer avant et après chaque mise à jour.
+- La première ligne sert sous Windows, où le dossier `/tmp` par défaut n'existe pas.
 
 ## C4 : Conteneur
 
