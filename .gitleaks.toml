@@ -1,0 +1,9 @@
+# Configuration Gitleaks : règles par défaut + UNE exception strictement ciblée.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Clé factice sk_test_ utilisée uniquement par le test HMAC de tests/test_api.py"
+condition = "AND"
+paths = ['''^tests/test_api\.py$''']
+regexes = ['''sk_test_•••••••••••••••••••••••••+''']
