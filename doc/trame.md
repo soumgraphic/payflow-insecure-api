@@ -15,7 +15,7 @@
 | 5 | Triage réel / mock | 4, 23 |
 | Aucune | IaC (oral uniquement) | 14, 15 |
 
-## Reprise des chantiers de A (C1, C2, C6), à partir du 13/12/2026
+## Chantiers C1, C2, C6 (membre A, purge faite par B)
 
 | # | Action | Chantier | État | 📌 |
 |---|---|---|---|---|
@@ -38,7 +38,7 @@
 | 4 | Export JSON du scan initial | C3, C6 | Fait | Section 5 |
 | 5 | Copie de secours hors du dépôt | C3 | Fait | |
 | 6 | Re-clone après la purge | Organisation | Fait : `payflow-propre` | |
-| 7 | Commit du rapport initial | C3, C6 | À faire | |
+| 7 | Commit du rapport initial | C3, C6 | Fait : `73fc0b4` | |
 | 8 | Mise à jour de `requirements.txt` | C3 | À faire | Section 3 |
 | 9 | Workflow `trivy-fs.yml` | C3 | À faire | |
 | 10 | Analyse de reachability | C3 | Commencée | Section 3 |
@@ -87,8 +87,8 @@
 
 ---
 
-### 16. Reprise du travail de A et inventaire des secrets
-- **Changement :** je fais la purge moi-même et je reprends les chantiers de A.
+### 16. Inventaire des secrets avant la purge
+- **Organisation :** je reste membre B (C3, C4, C5). J'ai seulement fait la purge à la place de A, pour débloquer la suite.
 - **Trouvé, fichier `.env` :** ajouté au commit `2a17b1d`, supprimé au commit `936bd97`, toujours lisible dans l'historique. Il contient des identifiants AWS, une clé Stripe, une clé Anthropic factice et une URL de base de données.
 - **Trouvé, fichier `app/config.py` :** deux secrets en dur, présents depuis le commit `5ec73e6`.
 - **À conserver :** la clé factice de `tests/test_api.py`, qui sera traitée par l'allowlist.
