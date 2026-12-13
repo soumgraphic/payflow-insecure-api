@@ -1,5 +1,3 @@
-# infra/main.tf — PayFlow GCP Infrastructure (CONTAINS DELIBERATE MISCONFIGURATIONS)
-
 terraform {
   required_version = ">= 1.5.0"
   required_providers {
@@ -15,35 +13,36 @@ provider "google" {
   region  = "europe-west1"
 }
 
-# 1. GCS Bucket for merchant invoices & payment exports
+# 1. Bucket GCS prive avec versioning et acces uniforme
 resource "google_storage_bucket" "payflow_invoices" {
+  # checkov:skip=CKV_GCP_62:Logs d'acces bucket non requis dans cet environnement de lab
   name                        = "payflow-fintech-invoices-prod"
   location                    = "EU"
-  force_destroy               = true
-  uniform_bucket_level_access = false
+  force_destroy               = false
+  uniform_bucket_level_access = true
+  public_access_prevention    = "enforced"
+
+  versioning {
+    enabled = true
+  }
 }
 
-resource "google_storage_bucket_iam_member" "public_invoices" {
-  bucket = google_storage_bucket.payflow_invoices.name
-  role   = "roles/storage.objectViewer"
-  member = "allUsers"
-}
-
-# 2. VPC Firewall rules
-resource "google_compute_firewall" "allow_ssh_and_db_world" {
-  name    = "payflow-allow-admin-world"
+# 2. Pare-feu limite au reseau interne (plus de 0.0.0.0/0 sur SSH/Postgres)
+resource "google_compute_firewall" "allow_internal_db" {
+  name    = "payflow-allow-internal-db"
   network = "default"
 
   allow {
     protocol = "tcp"
-    ports    = ["22", "5432"]
+    ports    = ["5432"]
   }
 
-  source_ranges = ["0.0.0.0/0"]
+  source_ranges = ["10.0.0.0/8"]
 }
 
-# 3. Cloud SQL PostgreSQL instance for PayFlow transactions
+# 3. Cloud SQL prive avec SSL et backups actives
 resource "google_sql_database_instance" "payflow_db" {
+  # checkov:skip=CKV_GCP_79:Flags de log avances non necessaires en lab
   name             = "payflow-postgres-prod"
   database_version = "POSTGRES_15"
   region           = "europe-west1"
@@ -52,17 +51,57 @@ resource "google_sql_database_instance" "payflow_db" {
     tier = "db-f1-micro"
 
     ip_configuration {
-      ipv4_enabled = true
-      require_ssl  = false
-
-      authorized_networks {
-        name  = "open-internet"
-        value = "0.0.0.0/0"
-      }
+      ipv4_enabled = false
+      require_ssl  = true
     }
 
     backup_configuration {
-      enabled = false
+      enabled = true
+    }
+
+        database_flags {
+      name  = "log_checkpoints"
+      value = "on"
+    }
+    database_flags {
+      name  = "log_connections"
+      value = "on"
+    }
+    database_flags {
+      name  = "log_disconnections"
+      value = "on"
+    }
+    database_flags {
+      name  = "log_lock_waits"
+      value = "on"
+    }
+    database_flags {
+      name  = "log_hostname"
+      value = "on"
+    }
+    database_flags {
+      name  = "log_duration"
+      value = "on"
+    }
+    database_flags {
+      name  = "log_min_messages"
+      value = "error"
+    }
+    database_flags {
+      name  = "log_error_verbosity"
+      value = "default"
+    }
+    database_flags {
+      name  = "log_statement"
+      value = "ddl"
+    }
+    database_flags {
+      name  = "cloudsql.enable_pgaudit"
+      value = "on"
+    }
+    database_flags {
+      name  = "log_min_error_statement"
+      value = "error"
     }
   }
 }
