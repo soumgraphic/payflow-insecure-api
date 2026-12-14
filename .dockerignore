@@ -1,0 +1,17 @@
+.git/
+.github/
+infra/
+tests/
+triage/
+doc/
+.env
+.env.*
+**/__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.db
+Dockerfile
+.dockerignore
+*.md
